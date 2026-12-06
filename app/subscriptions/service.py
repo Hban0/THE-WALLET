@@ -140,7 +140,7 @@ class SubscriptionService:
                         (admin_id, now, payment["id"]))
             con.execute("UPDATE vip_payments SET status='rejected',reviewed_by=?,reviewed_at=? WHERE telegram_user_id=? AND status='pending_review' AND id<>?",
                         (admin_id, now, user_id, payment["id"]))
-            con.execute("UPDATE vip_subscriptions SET status='active',starts_at=COALESCE(starts_at,?),expires_at=?,updated_at=? WHERE telegram_user_id=?",
+            con.execute("UPDATE vip_subscriptions SET status='active',starts_at=COALESCE(starts_at,?),expires_at=?,access_revoked_at=NULL,updated_at=? WHERE telegram_user_id=?",
                         (now, _iso(end_dt), now, user_id))
             self._audit(con, user_id, admin_id, "payment_manually_approved", f"{payment['method']}:{payment['reference']}; expires={_iso(end_dt)}")
             return end_dt

@@ -45,6 +45,14 @@ def test_approval_activates_for_30_days_and_join_eligibility(service):
     assert not svc.is_active(52)
     assert svc.expire_due() == [52]
     assert svc.get_subscription(52)["status"] == "expired"
+    assert svc.pending_revocations() == [52]
+    svc.mark_access_revoked(52)
+    svc.record_payment(52, "card", "second-cycle", 7)
+    svc.approve_payment(52, 7)
+    assert svc.pending_revocations() == []
+    clock.advance(days=30)
+    assert svc.expire_due() == [52]
+    assert svc.pending_revocations() == [52]
 
 
 def test_renewal_extends_from_current_expiry_and_manual_request(service):
