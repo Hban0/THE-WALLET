@@ -7,6 +7,13 @@
 - Contrôle minimum de qualité des données
 - Bot Telegram optionnel : /start, /status, /preview
 - Docker et tests unitaires
+- Gestion LE WALLET VIP à 15 € pour 30 jours, activation manuelle
+- Enregistrement d'un paiement carte/crypto comme pending_review, sans traitement ni vérification automatique
+- Demandes de jonction Telegram acceptées seulement pour les abonnements actifs
+- Expiration, révocation avec réessai, rappels de renouvellement manuel
+- États pending_payment, pending_review, active, expired, cancelled et refunded
+- Journal d'audit des paiements consignés, décisions et actions d'accès
+- Contrôle administrateur via TELEGRAM_ADMIN_IDS et canal configuré via VIP_CHANNEL_ID
 
 ## Non implémenté
 - Collecte de données sportives réelles
@@ -14,5 +21,7 @@
 - Vérification des compositions et blessures
 - Suivi des cotes, validation et publication automatique
 - Déploiement cloud
+- Paiement carte ou crypto en direct, page de vente, ou validation automatique
+- Revue juridique belge avant encaissement ou messages promotionnels publics
 
 Sans fournisseur, les cycles enregistrent no_provider_configured et produisent zéro sélection.

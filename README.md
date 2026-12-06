@@ -1,25 +1,47 @@
 # THE WALLET 😈
 
-Moteur de pronostics sportifs — socle technique expérimental.
+Moteur de pronostics sportifs — socle technique expérimental, avec une première gestion privée des abonnements Telegram VIP.
 
 ## État
+
 Le planificateur et la base SQLite fonctionnent. Aucun fournisseur de données sportives, modèle prédictif calibré, ou publication automatique de pronostics n'est encore opérationnel. **Aucune sélection ne doit être inventée.**
 
+LE WALLET VIP est configuré comme un abonnement manuel de 15 € pour 30 jours. Cette phase n'encaisse et ne vérifie aucun paiement : un administrateur consigne une référence puis confirme hors du bot que le paiement a été vérifié. Aucun numéro de carte, code de sécurité, clé privée, phrase de récupération, ou secret de portefeuille ne doit être saisi dans le bot.
+
+Aucune page publique de vente ou de paiement n'est fournie. N'ajoutez pas de revendication promotionnelle ou d'encaissement avant la revue juridique belge et la sélection des prestataires.
+
 ## Démarrage
-1. Copier `.env.example` vers `.env`.
+
+1. Copier `.env.example` vers `.env` et renseigner les identifiants dans l'environnement du serveur (ne jamais les committer).
 2. Installer les dépendances : `pip install -r requirements.txt`.
 3. Tester un cycle : `python -m app.main --once`.
-4. Démarrer le planificateur : `python -m app.main`.
+4. Démarrer le bot et le planificateur : `python -m app.main`.
 
-Le cycle s'exécute tous les jours à minuit, fuseau Europe/Brussels. Sans fournisseur de données il consigne `no_provider_configured` et ne publie rien.
+Le cycle s'exécute tous les jours à minuit, fuseau Europe/Brussels. Sans fournisseur de données il consigne `no_provider_configured` et ne publie rien. La gestion VIP utilise SQLite dans `DATABASE_PATH`; conserver ce fichier et ses sauvegardes sur un volume persistant.
 
-## Docker
-`docker compose up -d --build`
+## Telegram VIP
 
-## Telegram
-Créer un bot avec BotFather et placer son token dans la variable d'environnement `TELEGRAM_BOT_TOKEN` (jamais dans Git). Commandes : /start, /status, /preview.
+- `TELEGRAM_BOT_TOKEN` : token du bot, fourni par BotFather.
+- `VIP_CHANNEL_ID` : identifiant numérique du canal privé (souvent `-100…`). Le bot doit être administrateur et pouvoir gérer les demandes d'adhésion, exclure et réinviter des membres.
+- `TELEGRAM_ADMIN_IDS` : identifiants numériques des administrateurs autorisés, séparés par des virgules.
+- `DATABASE_PATH` : chemin de la base persistante.
+
+Commandes membres : `/vip` affiche leur état; `/renew` consigne une demande de renouvellement manuel. Un utilisateur doit avoir démarré le bot pour recevoir les rappels privés.
+
+Commandes administrateur (en message privé avec le bot) :
+
+- `/record_payment <telegram_user_id> <card|crypto> <référence>` consigne un paiement en `pending_review`. La référence est un identifiant de reçu ou de transaction, jamais des données sensibles.
+- Vérifier le paiement manuellement hors du bot, puis `/approve_payment <telegram_user_id>` active l'accès pour 30 jours. **L'approbation est une action administrative, pas une vérification automatique.**
+- `/vip_list` liste les abonnements; `/cancel_vip <telegram_user_id>` annule; `/refund_vip <telegram_user_id>` consigne le remboursement et révoque l'accès.
+
+Les demandes d'adhésion Telegram sont acceptées uniquement si l'abonnement est actif et non expiré. Les autres sont refusées. Une tâche horaire expire les abonnements, retire les membres expirés, et envoie un rappel quotidien pendant les trois derniers jours. Les échecs de révocation sont réessayés.
+
+## Tests
+
+`pip install -r requirements-dev.txt && python -m pytest -q`
 
 ## Prochaines étapes
+
 Brancher des fournisseurs autorisés de calendriers, statistiques et cotes; mesurer la qualité et la fraîcheur des données; construire des modèles par sport et les backtester; implémenter validation humaine et publication contrôlée; déployer sur une machine cloud avec volume persistant.
 
 Les catégories de confiance ne garantissent aucun gain. Les mises en pourcentage de bankroll ne sont pas des probabilités.
