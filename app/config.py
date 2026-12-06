@@ -41,6 +41,8 @@ class Settings:
     telegram_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
     telegram_chat_id: str = os.getenv("TELEGRAM_CHAT_ID", "")
     vip_channel_id: str = os.getenv("VIP_CHANNEL_ID", "")
+    normal_channel_id: str = os.getenv("NORMAL_CHANNEL_ID", "")
+    publication_enabled: bool = os.getenv("TELEGRAM_PUBLISH_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
     telegram_admin_ids: frozenset[int] = _admin_ids()
     api_sports_key: str = os.getenv("API_SPORTS_KEY", "")
     api_sports_base_urls: dict[str, str] = field(default_factory=_api_sports_base_urls)

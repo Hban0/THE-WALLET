@@ -8,6 +8,7 @@ from telegram.ext import Application, ChatJoinRequestHandler, CommandHandler, Co
 
 from app.config import settings
 from app.database.db import connect
+from app.publications.service import PublicationService
 from app.subscriptions.service import SubscriptionService
 
 log = logging.getLogger(__name__)
@@ -15,6 +16,10 @@ log = logging.getLogger(__name__)
 
 def subscriptions() -> SubscriptionService:
     return SubscriptionService(settings.database_path)
+
+
+def publications() -> PublicationService:
+    return PublicationService(settings.database_path)
 
 
 def is_admin(update: Update) -> bool:
@@ -125,6 +130,110 @@ async def list_vip(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_message.reply_text(message[:4000])
 
 
+async def new_pick(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.effective_message.reply_text("Commande réservée aux administrateurs.")
+        return
+    fields = [part.strip() for part in " ".join(context.args).split("|")]
+    if len(fields) not in {6, 7}:
+        await update.effective_message.reply_text(
+            "Usage : /new_pick sport | événement | marché | sélection | cote décimale | mise % | analyse (facultative)\n"
+            "Sports : football, basketball, tennis, hockey, baseball, american football, rugby, combat sports"
+        )
+        return
+    try:
+        pick_id = publications().create_pick(
+            created_by=update.effective_user.id, sport=fields[0], event=fields[1], market=fields[2],
+            selection=fields[3], decimal_odds=float(fields[4].replace(",", ".")),
+            stake_percent=float(fields[5].replace(",", ".")), analysis=fields[6] if len(fields) == 7 else "",
+        )
+    except ValueError as exc:
+        await update.effective_message.reply_text(f"Sélection refusée : {exc}")
+        return
+    await update.effective_message.reply_text(
+        f"Brouillon #{pick_id} enregistré à partir de tes données manuelles. Rien n'est publié.\n"
+        f"Vérifie les deux versions : /preview_pick {pick_id}"
+    )
+
+
+async def preview_pick(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.effective_message.reply_text("Commande réservée aux administrateurs.")
+        return
+    try:
+        pick_id = int(context.args[0])
+        pick = publications().get_pick(pick_id)
+    except (IndexError, ValueError):
+        pick = None
+        pick_id = 0
+    if not pick:
+        await update.effective_message.reply_text("Usage : /preview_pick <id> — brouillon introuvable.")
+        return
+    publications().record_preview(pick_id, update.effective_user.id)
+    await update.effective_message.reply_text(
+        f"APERÇU NORMAL — brouillon #{pick_id}\n{pick['normal_text']}\n\n"
+        f"APERÇU VIP — brouillon #{pick_id}\n{pick['vip_text']}\n\n"
+        f"Aucune publication n'a encore été effectuée. Si tu as vérifié les deux versions, valide-les : /confirm_publish {pick_id}"
+    )
+
+
+async def confirm_publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.effective_message.reply_text("Commande réservée aux administrateurs.")
+        return
+    if not settings.publication_enabled:
+        await update.effective_message.reply_text("Publication désactivée. Vérifie la conformité et configure TELEGRAM_PUBLISH_ENABLED=true côté serveur après revue de tes brouillons.")
+        return
+    if not settings.normal_channel_id or not settings.vip_channel_id:
+        await update.effective_message.reply_text("Configure NORMAL_CHANNEL_ID et VIP_CHANNEL_ID côté serveur avant publication.")
+        return
+    try:
+        pick_id = int(context.args[0])
+        normal_chat = int(settings.normal_channel_id)
+        vip_chat = int(settings.vip_channel_id)
+        service = publications()
+        pick = service.get_pick(pick_id)
+        if not pick or pick["status"] != "draft":
+            raise ValueError("brouillon introuvable ou déjà terminé")
+        if not service.has_previewed(pick_id, update.effective_user.id):
+            await update.effective_message.reply_text(f"Prévisualise et vérifie d'abord les deux messages : /preview_pick {pick_id}")
+            return
+        if not pick["published_normal_at"]:
+            await context.bot.send_message(chat_id=normal_chat, text=pick["normal_text"])
+            service.mark_channel_published(pick_id, "normal", update.effective_user.id)
+        pick = service.get_pick(pick_id)
+        if not pick["published_vip_at"]:
+            await context.bot.send_message(chat_id=vip_chat, text=pick["vip_text"])
+            service.mark_channel_published(pick_id, "vip", update.effective_user.id)
+    except (IndexError, ValueError, TelegramError) as exc:
+        log.info("Pick publication incomplete: %s", type(exc).__name__)
+        await update.effective_message.reply_text("Publication incomplète ou refusée. Le canal déjà publié est mémorisé; vérifie l'état puis relance /confirm_publish <id> pour reprendre.")
+        return
+    await update.effective_message.reply_text(f"Les versions NORMAL et VIP du brouillon #{pick_id} ont été publiées.")
+
+
+async def set_pick_result(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.effective_message.reply_text("Commande réservée aux administrateurs.")
+        return
+    try:
+        pick_id = int(context.args[0])
+        outcome = context.args[1].lower()
+        note = " ".join(context.args[2:])
+        publications().settle(pick_id, outcome, update.effective_user.id, note)
+    except (IndexError, ValueError) as exc:
+        await update.effective_message.reply_text(f"Résultat non enregistré : {exc}. Usage : /set_pick_result <id> <won|lost|void> [note]")
+        return
+    await update.effective_message.reply_text(f"Résultat {outcome} consigné manuellement pour le pari #{pick_id}.")
+
+
+async def daily_summary(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not is_admin(update):
+        await update.effective_message.reply_text("Commande réservée aux administrateurs.")
+        return
+    await update.effective_message.reply_text(publications().daily_summary(timezone_name=settings.timezone))
+
+
 async def join_request(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     request = update.chat_join_request
     if not request or (settings.vip_channel_id and str(request.chat.id) != settings.vip_channel_id):
@@ -188,5 +297,10 @@ def build_application() -> Application | None:
     app.add_handler(CommandHandler("cancel_vip", cancel_vip))
     app.add_handler(CommandHandler("refund_vip", refund_vip))
     app.add_handler(CommandHandler("vip_list", list_vip))
+    app.add_handler(CommandHandler("new_pick", new_pick))
+    app.add_handler(CommandHandler("preview_pick", preview_pick))
+    app.add_handler(CommandHandler("confirm_publish", confirm_publish))
+    app.add_handler(CommandHandler("set_pick_result", set_pick_result))
+    app.add_handler(CommandHandler("daily_summary", daily_summary))
     app.add_handler(ChatJoinRequestHandler(join_request))
     return app

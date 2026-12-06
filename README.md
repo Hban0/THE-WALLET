@@ -36,6 +36,20 @@ Commandes administrateur (en message privé avec le bot) :
 
 Les demandes d'adhésion Telegram sont acceptées uniquement si l'abonnement est actif et non expiré. Les autres sont refusées. Une tâche horaire expire les abonnements, retire les membres expirés, et envoie un rappel quotidien pendant les trois derniers jours. Les échecs de révocation sont réessayés.
 
+## Publications Telegram manuelles
+
+Les paris sont saisis manuellement; le bot ne récupère pas encore automatiquement les matchs et n'invente ni cotes, ni analyses, ni résultats. Les modèles produisent des brouillons NORMAL (sélection) et VIP (marché, mise et note fournie). Aucune accroche de vente ou promesse de gain n'est générée.
+
+Configurez `NORMAL_CHANNEL_ID` et `VIP_CHANNEL_ID` sur le serveur. L'envoi reste désactivé avec `TELEGRAM_PUBLISH_ENABLED=false`. Après revue de conformité, l'administrateur peut l'activer côté serveur. Pour chaque pari, il faut d'abord appeler `/preview_pick <id>`, vérifier les deux textes, puis confirmer avec `/confirm_publish <id>`; seul l'administrateur ayant prévisualisé le contenu peut le publier. Si l'envoi vers un canal échoue après l'autre, la commande mémorise le canal déjà livré et peut reprendre sans le renvoyer.
+
+Commande de saisie en message privé avec le bot :
+
+`/new_pick sport | événement | marché | sélection | cote décimale | mise % | analyse facultative`
+
+Sports acceptés : football, basketball, tennis, hockey, baseball, american football, rugby et combat sports. Exemple : `/new_pick football | Équipe A - Équipe B | 1X2 | Équipe A | 1.85 | 1.0 | Note vérifiée à ajouter`. Cette note vient de l'administrateur; elle n'est pas produite par une analyse automatique.
+
+`/set_pick_result <id> <won|lost|void> [note]` consigne le résultat manuellement. `/daily_summary` prépare en privé un bilan fondé uniquement sur ces résultats enregistrés et compte séparément les publications sans résultat saisi. Le bilan n'est pas publié automatiquement.
+
 ## API-Sports (connexion et connecteurs)
 
 La clé se configure uniquement sur le serveur, dans son `.env` privé : `API_SPORTS_KEY`. N'ajoutez jamais sa valeur à Git, une commande partagée, ou un message. `API_SPORTS_BASE_URLS` associe un sport à son hôte API-Sports, par exemple `football=https://v3.football.api-sports.io`. Pour ajouter un autre sport, ajoutez son hôte officiel séparé par une virgule, uniquement si ce produit API est activé dans votre compte.
