@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -14,6 +14,24 @@ def _admin_ids() -> frozenset[int]:
         raise ValueError("TELEGRAM_ADMIN_IDS must be comma-separated Telegram numeric user IDs") from exc
 
 
+def _api_sports_base_urls() -> dict[str, str]:
+    """Parse sport=HTTPS API host pairs without reading or logging the API key."""
+    raw = os.getenv("API_SPORTS_BASE_URLS", "")
+    endpoints: dict[str, str] = {}
+    for item in raw.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        sport, separator, url = item.partition("=")
+        sport, url = sport.strip().lower(), url.strip()
+        if not separator or not sport or not url:
+            raise ValueError("API_SPORTS_BASE_URLS must use comma-separated sport=https://host pairs")
+        if sport in endpoints:
+            raise ValueError(f"Duplicate API-Sports endpoint for {sport}")
+        endpoints[sport] = url
+    return endpoints
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str = os.getenv("APP_ENV", "development")
@@ -24,6 +42,8 @@ class Settings:
     telegram_chat_id: str = os.getenv("TELEGRAM_CHAT_ID", "")
     vip_channel_id: str = os.getenv("VIP_CHANNEL_ID", "")
     telegram_admin_ids: frozenset[int] = _admin_ids()
+    api_sports_key: str = os.getenv("API_SPORTS_KEY", "")
+    api_sports_base_urls: dict[str, str] = field(default_factory=_api_sports_base_urls)
 
 
 settings = Settings()

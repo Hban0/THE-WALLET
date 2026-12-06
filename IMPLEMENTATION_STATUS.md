@@ -14,6 +14,8 @@
 - États pending_payment, pending_review, active, expired, cancelled et refunded
 - Journal d'audit des paiements consignés, décisions et actions d'accès
 - Contrôle administrateur via TELEGRAM_ADMIN_IDS et canal configuré via VIP_CHANNEL_ID
+- Configuration sécurisée API-Sports via API_SPORTS_KEY et hôtes séparés par sport
+- Client API-Sports GET, vérification /status et validations HTTP mockées
 
 ## Non implémenté
 - Collecte de données sportives réelles
@@ -23,5 +25,6 @@
 - Déploiement cloud
 - Paiement carte ou crypto en direct, page de vente, ou validation automatique
 - Revue juridique belge avant encaissement ou messages promotionnels publics
+- Adaptateurs normalisés fixtures/statistiques/cotes par sport et branchement du pipeline quotidien
 
 Sans fournisseur, les cycles enregistrent no_provider_configured et produisent zéro sélection.

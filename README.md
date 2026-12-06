@@ -36,6 +36,12 @@ Commandes administrateur (en message privé avec le bot) :
 
 Les demandes d'adhésion Telegram sont acceptées uniquement si l'abonnement est actif et non expiré. Les autres sont refusées. Une tâche horaire expire les abonnements, retire les membres expirés, et envoie un rappel quotidien pendant les trois derniers jours. Les échecs de révocation sont réessayés.
 
+## API-Sports (connexion et connecteurs)
+
+La clé se configure uniquement sur le serveur, dans son `.env` privé : `API_SPORTS_KEY`. N'ajoutez jamais sa valeur à Git, une commande partagée, ou un message. `API_SPORTS_BASE_URLS` associe un sport à son hôte API-Sports, par exemple `football=https://v3.football.api-sports.io`. Pour ajouter un autre sport, ajoutez son hôte officiel séparé par une virgule, uniquement si ce produit API est activé dans votre compte.
+
+Vérifier sans afficher la clé : `python -m app.data.providers.api_sports --sport football`. Le client envoie la clé dans l'en-tête `x-apisports-key`, autorise uniquement les hôtes HTTPS `api-sports.io`, et limite les appels à GET. Les réponses sportives restent brutes : les schémas, calendriers, statistiques et couvertures varient par API. Cette connexion ne branche pas encore de rencontres au cycle quotidien et ne produit pas de pronostics.
+
 ## Tests
 
 `pip install -r requirements-dev.txt && python -m pytest -q`
